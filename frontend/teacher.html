@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>教师管理 - DataTutor 大数据实训智能副驾</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.js"></script>
+<script src="static/js/api.js"></script>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 10px; }
+    .tab-btn { border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab-btn.active { border-bottom-color: #4F46E5; color: #4F46E5; }
+    .tab-btn:not(.active):hover { border-bottom-color: #E2E8F0; }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+    .animate-slideDown { animation: slideDown 0.2s ease-out; }
+</style>
+</head>
+<body class="bg-[#F8FAFC] h-screen overflow-hidden flex flex-col">
+
+<!-- 顶部导航 -->
+<header class="h-[56px] bg-white border-b border-slate-200 flex-none flex items-center justify-between px-4 z-30 shadow-sm">
+    <div class="flex items-center gap-2">
+        <a class="p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-slate-100 rounded-lg transition-colors" href="login.html" title="返回登录">
+            <iconify-icon class="text-lg" icon="lucide:arrow-left"></iconify-icon>
+        </a>
+        <a class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center">
+                <iconify-icon class="text-white text-lg" icon="lucide:graduation-cap"></iconify-icon>
+            </div>
+            <span class="font-bold text-slate-800 text-lg tracking-tight">DataTutor</span>
+        </a>
+        <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
+        <span class="text-sm text-indigo-600 font-semibold bg-indigo-50 px-2 py-0.5 rounded">教师端</span>
+        <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
+        <div class="text-sm text-slate-500 font-medium" id="header-course-name">选择课程</div>
+    </div>
+    <div class="flex items-center gap-3">
+        <button class="p-2 text-slate-400 hover:bg-slate-100 rounded-lg transition-colors">
+            <iconify-icon class="text-xl" icon="lucide:bell"></iconify-icon>
+        </button>
+        <div class="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-slate-50 rounded-full border border-slate-100 cursor-pointer" onclick="window.location.href='login.html'">
+            <img alt="Teacher" class="w-7 h-7 rounded-full object-cover border border-indigo-100" src="https://modao.cc/agent-py/media/generated_images/2026-06-26/a8854783ac184603b89311d2a4851970.jpg"/>
+            <span class="text-sm font-medium text-slate-700">张老师</span>
+        </div>
+    </div>
+</header>
+
+<div class="flex-1 flex overflow-hidden">
+    <!-- 左侧课程列表 -->
+    <aside class="w-[220px] bg-white border-r border-slate-200 flex flex-col flex-none">
+        <div class="flex-none p-4 border-b border-slate-100 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">课程管理</span>
+            <button class="p-1 text-indigo-500 hover:bg-indigo-50 rounded transition-colors" onclick="showCreateCourse()" title="创建课程">
+                <iconify-icon icon="lucide:plus-circle" style="pointer-events:none"></iconify-icon>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-2 space-y-1" id="course-list">
+            <!-- 课程项动态渲染 -->
+        </div>
+    </aside>
+
+    <!-- 右侧主内容 -->
+    <main class="flex-1 flex flex-col overflow-hidden" id="main-content">
+        <!-- 空状态 -->
+        <div class="flex-1 flex items-center justify-center" id="empty-state">
+            <div class="text-center">
+                <div class="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <iconify-icon class="text-slate-400 text-3xl" icon="lucide:book-open"></iconify-icon>
+                </div>
+                <p class="text-slate-500 text-sm">选择左侧课程或点击 + 创建新课程</p>
+            </div>
+        </div>
+
+        <!-- 课程详情（默认隐藏） -->
+        <div class="flex-1 flex flex-col overflow-hidden hidden" id="course-detail">
+            <!-- Tab 导航 -->
+            <div class="flex-none flex border-b border-slate-200 bg-white px-6" id="course-tabs">
+                <button class="tab-btn active px-4 py-3 text-sm font-semibold text-slate-600" data-tab="subtasks" onclick="switchTab('subtasks')">子任务管理</button>
+                <button class="tab-btn px-4 py-3 text-sm font-semibold text-slate-600" data-tab="classes" onclick="switchTab('classes')">班级管理</button>
+            </div>
+
+            <!-- Tab: 子任务管理 -->
+            <div class="flex-1 overflow-y-auto p-6" id="tab-subtasks">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800" id="detail-course-name">Hadoop 入门与实战</h2>
+                        <p class="text-xs text-slate-500 mt-1" id="detail-course-desc"></p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 flex items-center gap-1" onclick="showAddSubtask()">
+                            <iconify-icon icon="lucide:plus" style="pointer-events:none"></iconify-icon> 添加子任务
+                        </button>
+                        <button class="px-3 py-2 bg-violet-50 text-violet-600 text-sm font-semibold rounded-lg hover:bg-violet-100 border border-violet-200 flex items-center gap-1" onclick="showAIGenerate()">
+                            <iconify-icon icon="lucide:sparkles" style="pointer-events:none"></iconify-icon> AI 生成
+                        </button>
+                        <button class="px-3 py-2 text-slate-500 text-sm rounded-lg hover:bg-slate-100 flex items-center gap-1" onclick="editCourseInfo()">
+                            <iconify-icon icon="lucide:pencil" style="pointer-events:none"></iconify-icon>
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-2" id="subtask-list"></div>
+            </div>
+
+            <!-- Tab: 班级管理 -->
+            <div class="flex-1 overflow-hidden hidden" id="tab-classes">
+                <div class="flex h-full">
+                    <!-- 班级列表 -->
+                    <div class="w-[260px] border-r border-slate-100 flex flex-col flex-none">
+                        <div class="flex-none p-4 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500 uppercase">班级列表</span>
+                            <button class="p-1 text-indigo-500 hover:bg-indigo-50 rounded" onclick="showCreateClass()">
+                                <iconify-icon icon="lucide:plus-circle" style="pointer-events:none"></iconify-icon>
+                            </button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-2 space-y-1" id="class-list"></div>
+                    </div>
+                    <!-- 班级成员 -->
+                    <div class="flex-1 overflow-y-auto p-6" id="class-detail">
+                        <p class="text-slate-400 text-sm text-center mt-20">选择左侧班级查看成员进度</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- 弹窗：创建/编辑课程（含AI辅助） -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" id="modal-course" onclick="closeModal('modal-course')">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl animate-slideDown" onclick="event.stopPropagation()">
+        <div class="flex-none p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-lg" id="modal-course-title">创建实训课程</h3>
+            <button class="text-slate-400 hover:text-slate-600" onclick="closeModal('modal-course')">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <!-- AI 辅助区 -->
+            <div class="bg-violet-50 rounded-xl p-5 border border-violet-200" id="ai-assist-area">
+                <div class="flex items-center gap-2 mb-3">
+                    <iconify-icon class="text-violet-500" icon="lucide:sparkles"></iconify-icon>
+                    <span class="text-sm font-bold text-violet-700">AI 辅助生成</span>
+                </div>
+                <p class="text-xs text-violet-600 mb-3">描述您想创建的实训任务，AI 将自动填充课程名称、简介和子任务清单。</p>
+                <textarea class="w-full px-3 py-2.5 bg-white border border-violet-200 rounded-xl text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100 resize-none" id="input-ai-prompt" placeholder="例如：利用Hive对淘宝用户日志进行多维度分析，涵盖数据加载、清洗、聚合计算和可视化报表生成" rows="2"></textarea>
+                <button class="mt-3 w-full py-2.5 bg-violet-600 text-white text-sm font-semibold rounded-lg hover:bg-violet-700 flex items-center justify-center gap-2" onclick="aiGenerateCourse()">
+                    <iconify-icon icon="lucide:sparkles" style="pointer-events:none"></iconify-icon> AI 生成实训大纲
+                </button>
+            </div>
+
+            <div class="border-t border-slate-100"></div>
+
+            <!-- 基础信息 -->
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">课程名称 <span class="text-red-400">*</span></label>
+                <input class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100" id="input-course-name" placeholder="例如：Hive 数据分析实战" type="text"/>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">课程描述</label>
+                <textarea class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 resize-none" id="input-course-desc" placeholder="简述课程目标与覆盖知识点..." rows="2"></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+                <input class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500" id="input-is-public" type="checkbox"/>
+                <label class="text-sm text-slate-600" for="input-is-public">全站公开（所有学生可见此课程）</label>
+            </div>
+
+            <!-- 子任务清单 -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-sm font-semibold text-slate-700">子任务清单</label>
+                    <button class="text-xs text-indigo-500 hover:text-indigo-700 font-medium flex items-center gap-1" onclick="addSubtaskInline()">
+                        <iconify-icon icon="lucide:plus" style="pointer-events:none"></iconify-icon> 手动添加
+                    </button>
+                </div>
+                <div class="space-y-2" id="inline-subtask-list"></div>
+            </div>
+        </div>
+        <div class="flex-none p-6 border-t border-slate-100 flex justify-end gap-3">
+            <button class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg" onclick="closeModal('modal-course')">取消</button>
+            <button class="px-6 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700" id="btn-save-course" onclick="saveCourse()">保存实训课程</button>
+        </div>
+    </div>
+</div>
+<!-- 弹窗内容中的临时子任务数据 -->
+<input id="edit-course-data" type="hidden" value=""/>
+
+<!-- 弹窗：创建班级 -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" id="modal-class" onclick="closeModal('modal-class')">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl animate-slideDown" onclick="event.stopPropagation()">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-lg">创建班级</h3>
+            <button class="text-slate-400 hover:text-slate-600" onclick="closeModal('modal-class')">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">班级名称</label>
+                <input class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none" id="input-class-name" placeholder="例如：大数据2101班" type="text"/>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">班级号 <span class="text-slate-400 font-normal">(自动生成)</span></label>
+                <input class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 mono" id="input-class-code" readonly type="text"/>
+            </div>
+        </div>
+        <div class="p-6 border-t border-slate-100 flex justify-end gap-3">
+            <button class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg" onclick="closeModal('modal-class')">取消</button>
+            <button class="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700" onclick="createClass()">创建</button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：添加/编辑子任务 -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" id="modal-subtask" onclick="closeModal('modal-subtask')">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl animate-slideDown" onclick="event.stopPropagation()">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-lg" id="modal-subtask-title">添加子任务</h3>
+            <button class="text-slate-400 hover:text-slate-600" onclick="closeModal('modal-subtask')">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">子任务名称</label>
+                <input class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none" id="input-subtask-name" placeholder="例如：配置SSH免密登录" type="text"/>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">操作指令</label>
+                <textarea class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none resize-none mono text-xs" id="input-subtask-cmd" placeholder="执行 ssh-keygen -t rsa..." rows="3"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">预期产出 / 验证方式</label>
+                <textarea class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none resize-none" id="input-subtask-output" placeholder="能够无密码SSH登录本机" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="p-6 border-t border-slate-100 flex justify-end gap-3">
+            <button class="px-4 py-2 text-sm text-red-500 hover:bg-red-50 rounded-lg" id="btn-delete-subtask" onclick="deleteSubtask()" style="display:none">删除</button>
+            <button class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg" onclick="closeModal('modal-subtask')">取消</button>
+            <button class="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700" id="btn-save-subtask" onclick="saveSubtask()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：AI 生成子任务 -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" id="modal-ai" onclick="closeModal('modal-ai')">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl animate-slideDown" onclick="event.stopPropagation()">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-lg">AI 智能生成子任务</h3>
+            <button class="text-slate-400 hover:text-slate-600" onclick="closeModal('modal-ai')">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">描述你想要创建的实训</label>
+                <textarea class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-400 focus:outline-none resize-none" id="input-ai-desc" placeholder="例如：利用Hive对淘宝用户行为数据进行多维度分析，最终生成销售报表" rows="3"></textarea>
+            </div>
+            <div class="bg-violet-50 rounded-xl p-4 border border-violet-200 hidden" id="ai-result">
+                <h4 class="text-sm font-bold text-violet-700 mb-2">AI 建议的子任务清单：</h4>
+                <div class="space-y-1 text-sm text-slate-700" id="ai-suggestions"></div>
+                <button class="mt-4 w-full py-2 bg-violet-600 text-white text-sm font-semibold rounded-lg hover:bg-violet-700" onclick="applyAISuggestions()">应用此清单</button>
+            </div>
+        </div>
+        <div class="p-6 border-t border-slate-100 flex justify-end gap-3">
+            <button class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 rounded-lg" onclick="closeModal('modal-ai')">取消</button>
+            <button class="px-4 py-2 bg-violet-600 text-white text-sm font-semibold rounded-lg hover:bg-violet-700 flex items-center gap-1" onclick="generateAI()">
+                <iconify-icon icon="lucide:sparkles" style="pointer-events:none"></iconify-icon> 生成
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：实训报告 -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" id="modal-report" onclick="closeModal('modal-report')">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto shadow-2xl animate-slideDown" onclick="event.stopPropagation()">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-lg">实训评估报告</h3>
+            <button class="text-slate-400 hover:text-slate-600" onclick="closeModal('modal-report')">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+            </button>
+        </div>
+        <div class="p-6" id="modal-report-content">
+            <p class="text-slate-400 text-sm text-center">加载中...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 教师管理页 - API 驱动版 ====================
+
+    var courses = [];
+    var currentCourseId = null;
+    var currentClassIdx = null;
+    var editingCourseId = null;
+    var inlineSubtasks = [];
+    var courseSubtasks = [];
+    var courseClasses = [];
+    var currentCourseDetail = null;
+    var refreshTimer = null;
+    var currentUserId = null;
+
+    // ── 初始化 ──
+    window.addEventListener('DOMContentLoaded', function () {
+        var user = API.getCurrentUser();
+        if (!user) { window.location.href = 'login.html'; return; }
+        currentUserId = user.id;
+        var displaySpan = document.querySelector('header .text-slate-700');
+        if (displaySpan) displaySpan.innerText = user.display_name || user.username;
+        loadCourses();
+    });
+
+    async function loadCourses() {
+        try {
+            courses = await API.getCourses('teacher');
+            renderCourseList();
+            if (currentCourseId && courses.find(function (c) { return c.id == currentCourseId; })) {
+                selectCourse(currentCourseId);
+            }
+        } catch (e) {
+            document.getElementById('course-list').innerHTML =
+                '<p class="text-xs text-red-400 text-center py-8">加载失败: ' + e.message +
+                '<br/><button class="mt-2 text-indigo-500 underline text-xs" onclick="loadCourses()">重试</button></p>';
+        }
+    }
+
+    // ── 课程列表 ──
+    function renderCourseList() {
+        var list = document.getElementById('course-list');
+        var html = '';
+        courses.forEach(function(c) {
+            var active = currentCourseId == c.id ? 'bg-indigo-50 border-indigo-200' : 'border-transparent hover:bg-slate-50';
+            html += '<div class="p-3 rounded-xl border cursor-pointer group ' + active + '" onclick="selectCourse(\'' + c.id + '\')">';
+            html += '<div class="flex items-center justify-between">';
+            html += '<span class="text-sm font-semibold text-slate-700 truncate">' + c.name + '</span>';
+            html += '<button class="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100" onclick="event.stopPropagation();deleteCourse(' + c.id + ')" style="pointer-events:auto"><iconify-icon icon="lucide:trash-2" style="pointer-events:none"></iconify-icon></button>';
+            html += '</div><div class="text-xs text-slate-400 mt-0.5">' + (c.subtask_count || 0) + ' 个子任务</div></div>';
+        });
+        list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-8">暂无课程，点击 + 创建</p>';
+    }
+
+    async function selectCourse(id) {
+        currentCourseId = id;
+        currentClassIdx = null;
+        if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+        try {
+            var results = await Promise.all([
+                API.getCourseDetail(id),
+                API.getSubtasks(id),
+                API.getClassesByCourse(id)
+            ]);
+            currentCourseDetail = results[0];
+            courseSubtasks = results[1].subtasks || [];
+            courseClasses = results[2] || [];
+
+            document.getElementById('header-course-name').innerText = currentCourseDetail.name;
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('course-detail').classList.remove('hidden');
+            document.getElementById('detail-course-name').innerText = currentCourseDetail.name;
+            document.getElementById('detail-course-desc').innerText = currentCourseDetail.description || '';
+            renderCourseList();
+            renderSubtasks();
+            renderClassList();
+            switchTab('subtasks');
+        } catch (e) {
+            alert('加载课程失败: ' + e.message);
+        }
+    }
+
+    // ── 子任务列表 ──
+    function renderSubtasks() {
+        var list = document.getElementById('subtask-list');
+        var html = '';
+        courseSubtasks.forEach(function(st, i) {
+            html += '<div class="flex items-center gap-4 bg-white border border-slate-100 rounded-xl p-4 hover:shadow-sm transition-shadow">';
+            html += '<span class="w-7 h-7 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-xs font-bold flex-none">' + (i + 1) + '</span>';
+            html += '<div class="flex-1 min-w-0">';
+            html += '<div class="text-sm font-semibold text-slate-700">' + st.name + '</div>';
+            html += '<div class="text-xs text-slate-400 mt-0.5 mono truncate">指令: ' + (st.command || '') + '</div>';
+            html += '<div class="text-xs text-slate-400 truncate">产出: ' + (st.expected_output || '') + '</div>';
+            html += '</div>';
+            html += '<button class="p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg" onclick="editSubtask(' + i + ')"><iconify-icon icon="lucide:pencil" style="pointer-events:none"></iconify-icon></button>';
+            html += '<button class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg" onclick="deleteSubtaskItem(' + i + ')"><iconify-icon icon="lucide:trash-2" style="pointer-events:none"></iconify-icon></button>';
+            html += '</div>';
+        });
+        list.innerHTML = html || '<p class="text-slate-400 text-sm text-center py-8">暂无子任务，点击上方按钮添加</p>';
+    }
+
+    // ── 班级列表 ──
+    function renderClassList() {
+        var list = document.getElementById('class-list');
+        var html = '';
+        courseClasses.forEach(function(cls, i) {
+            var active = currentClassIdx === i ? 'bg-indigo-50 border-indigo-200' : 'border-transparent hover:bg-slate-50';
+            html += '<div class="p-3 rounded-xl border cursor-pointer ' + active + '" onclick="selectClass(' + i + ')">';
+            html += '<div class="text-sm font-semibold text-slate-700">' + cls.name + '</div>';
+            html += '<div class="text-xs text-slate-400 mono">' + cls.class_code + ' &middot; ' + (cls.student_count || 0) + ' 人</div></div>';
+        });
+        list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-8">暂无班级</p>';
+    }
+
+    function selectClass(idx) {
+        currentClassIdx = idx;
+        renderClassList();
+        refreshClassProgress();
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = setInterval(refreshClassProgress, 30000);
+    }
+
+    async function refreshClassProgress() {
+        if (currentClassIdx === null || !courseClasses[currentClassIdx]) return;
+        var cls = courseClasses[currentClassIdx];
+        try {
+            var data = await API.getClassProgress(cls.id);
+            renderStudentTable(cls, data.students || []);
+        } catch (e) { console.error('加载学生进度失败:', e); }
+    }
+
+    function renderStudentTable(cls, students) {
+        var container = document.getElementById('class-detail');
+        var html = '<h3 class="font-bold text-slate-800 mb-1">' + cls.name + '</h3>';
+        html += '<p class="text-xs text-slate-400 mb-5 mono">班级号: ' + cls.class_code + '</p>';
+        html += '<div class="bg-white border border-slate-100 rounded-xl overflow-hidden"><table class="w-full text-sm"><thead><tr class="bg-slate-50 text-left text-xs text-slate-500 uppercase">';
+        html += '<th class="p-3 font-semibold">学生</th><th class="p-3 font-semibold">进度</th><th class="p-3 font-semibold">状态</th><th class="p-3 font-semibold">操作</th></tr></thead><tbody>';
+        (students || []).forEach(function(s) {
+            var total = s.total || 1;
+            var bar = Math.round((s.progress || 0) / total * 100);
+            var color = s.status === '已完成' ? 'bg-green-500' : (bar > 60 ? 'bg-indigo-500' : 'bg-amber-500');
+            html += '<tr class="border-t border-slate-50 hover:bg-slate-50/50">';
+            html += '<td class="p-3 font-medium text-slate-700">' + s.name + '</td>';
+            html += '<td class="p-3"><div class="flex items-center gap-2"><div class="w-24 h-1.5 bg-slate-100 rounded-full"><div class="h-full ' + color + ' rounded-full" style="width:' + bar + '%"></div></div><span class="text-xs mono text-slate-500">' + (s.progress || 0) + '/' + total + '</span></div></td>';
+            html += '<td class="p-3"><span class="text-xs px-2 py-0.5 rounded-full ' + (s.status === '已完成' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600') + '">' + (s.status || '未开始') + '</span></td>';
+            html += '<td class="p-3"><button class="text-xs text-indigo-500 hover:text-indigo-700 font-medium" onclick="viewReport(\'' + s.student_id + '\',\'' + s.name + '\')">查看报告</button></td></tr>';
+        });
+        html += '</tbody></table></div>';
+        if (!students || students.length === 0) {
+            html = '<p class="text-slate-400 text-sm text-center mt-20">暂无学生加入此班级</p>';
+        }
+        container.innerHTML = html;
+    }
+
+    // ── 实训报告 ──
+    async function viewReport(studentId, studentName) {
+        document.getElementById('modal-report').classList.remove('hidden');
+        document.getElementById('modal-report-content').innerHTML = '<p class="text-slate-400 text-sm text-center py-8">加载中...</p>';
+        try {
+            var data = await API.getAssessment(studentId, currentCourseId);
+            if (!data || !data.content_json) {
+                document.getElementById('modal-report-content').innerHTML = '<div class="text-center py-8"><p class="text-slate-500 text-sm">该学生尚未生成实训报告</p><p class="text-slate-400 text-xs mt-1">报告将在完成所有子任务后由 AI 自动生成</p></div>';
+                return;
+            }
+            var report = JSON.parse(data.content_json);
+            var html = '<h4 class="font-bold text-slate-700 mb-3">学生: ' + studentName + '</h4><div class="space-y-3 text-sm">';
+            if (report.task_name) html += '<p><strong>任务：</strong>' + report.task_name + '</p>';
+            if (report.total_time) html += '<p><strong>总耗时：</strong>' + report.total_time + ' &nbsp;|&nbsp; <strong>交互轮次：</strong>' + (report.rounds || 0) + '</p>';
+            if (report.strengths && report.strengths.length) html += '<p><strong>优势：</strong>' + report.strengths.join('、') + '</p>';
+            if (report.weaknesses && report.weaknesses.length) {
+                html += '<h4 class="font-bold text-red-600 mt-4">需提升：</h4>';
+                report.weaknesses.forEach(function(w) {
+                    html += '<div class="bg-red-50 rounded-lg p-3 border border-red-100 mb-2"><p class="font-semibold">' + (w.module || '') + ': ' + (w.issue || '') + '</p><p class="text-xs text-slate-600 mt-1">建议: ' + (w.suggestion || '') + '</p></div>';
+                });
+            }
+            if (report.next_step) html += '<p class="mt-4"><strong>下一步：</strong>' + report.next_step + '</p>';
+            html += '</div>';
+            document.getElementById('modal-report-content').innerHTML = html;
+        } catch (e) {
+            document.getElementById('modal-report-content').innerHTML = '<p class="text-red-500 text-sm text-center py-8">加载报告失败: ' + e.message + '</p>';
+        }
+    }
+
+    // ── Tab 切换 ──
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+        var btn = document.querySelector('.tab-btn[data-tab="'+tab+'"]');
+        if (btn) btn.classList.add('active');
+        document.getElementById('tab-subtasks').classList.toggle('hidden', tab!=='subtasks');
+        document.getElementById('tab-classes').classList.toggle('hidden', tab!=='classes');
+        if (tab === 'classes') currentClassIdx = null;
+    }
+
+    // ── 创建/编辑课程 ──
+    function showCreateCourse() {
+        editingCourseId = null;
+        inlineSubtasks = [];
+        document.getElementById('modal-course-title').innerText = '创建实训课程';
+        document.getElementById('input-course-name').value = '';
+        document.getElementById('input-course-desc').value = '';
+        document.getElementById('input-ai-prompt').value = '';
+        document.getElementById('input-is-public').checked = false;
+        document.getElementById('ai-assist-area').style.display = '';
+        document.getElementById('modal-course').classList.remove('hidden');
+        renderInlineSubtasks();
+    }
+
+    function editCourseInfo() {
+        if (!currentCourseId) return;
+        editingCourseId = currentCourseId;
+        inlineSubtasks = courseSubtasks.map(function(s) {
+            return { name: s.name, command: s.command || '', expected_output: s.expected_output || '', knowledge_text: s.knowledge_text || '' };
+        });
+        document.getElementById('modal-course-title').innerText = '编辑实训课程';
+        document.getElementById('input-course-name').value = currentCourseDetail ? currentCourseDetail.name : '';
+        document.getElementById('input-course-desc').value = currentCourseDetail ? (currentCourseDetail.description || '') : '';
+        document.getElementById('input-ai-prompt').value = '';
+        document.getElementById('ai-assist-area').style.display = '';
+        document.getElementById('modal-course').classList.remove('hidden');
+        renderInlineSubtasks();
+    }
+
+    async function saveCourse() {
+        var name = document.getElementById('input-course-name').value.trim();
+        var desc = document.getElementById('input-course-desc').value.trim();
+        var isPublic = document.getElementById('input-is-public').checked;
+        if (!name) return;
+        var btn = document.getElementById('btn-save-course');
+        btn.disabled = true; btn.innerText = '保存中...';
+        try {
+            if (editingCourseId) {
+                await API.updateCourse(editingCourseId, name, desc);
+                await API.saveSubtasks(editingCourseId, inlineSubtasks);
+            } else {
+                var result = await API.createCourse(name, desc, isPublic);
+                await API.saveSubtasks(result.id, inlineSubtasks);
+            }
+            closeModal('modal-course');
+            await loadCourses();
+            if (editingCourseId) selectCourse(editingCourseId);
+        } catch (e) {
+            alert('保存失败: ' + e.message);
+        } finally {
+            btn.disabled = false; btn.innerText = '保存实训课程';
+        }
+    }
+
+    async function deleteCourse(id) {
+        if (!confirm('确定删除此课程？所有班级和学生数据将被清除。')) return;
+        try {
+            await API.deleteCourse(id);
+            if (currentCourseId == id) {
+                currentCourseId = null;
+                document.getElementById('course-detail').classList.add('hidden');
+                document.getElementById('empty-state').style.display = '';
+                document.getElementById('header-course-name').innerText = '选择课程';
+            }
+            await loadCourses();
+        } catch (e) { alert('删除失败: ' + e.message); }
+    }
+
+    // ── 内联子任务 ──
+    function renderInlineSubtasks() {
+        var list = document.getElementById('inline-subtask-list');
+        var html = '';
+        inlineSubtasks.forEach(function(st, i) {
+            html += '<div class="flex items-start gap-2 bg-white rounded-xl p-3 border border-slate-100">';
+            html += '<span class="w-6 h-6 bg-indigo-100 text-indigo-600 rounded-md flex items-center justify-center text-xs font-bold flex-none mt-1">' + (i + 1) + '</span>';
+            html += '<div class="flex-1 space-y-1">';
+            html += '<input class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:border-indigo-400 focus:outline-none font-semibold" value="' + (st.name || '').replace(/"/g, '&quot;') + '" placeholder="子任务名称" onchange="updateInlineSt(' + i + ',\'name\',this.value)"/>';
+            html += '<input class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs mono focus:border-indigo-400 focus:outline-none" value="' + (st.command || '').replace(/"/g, '&quot;') + '" placeholder="操作指令" onchange="updateInlineSt(' + i + ',\'command\',this.value)"/>';
+            html += '<input class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:border-indigo-400 focus:outline-none" value="' + (st.expected_output || '').replace(/"/g, '&quot;') + '" placeholder="预期产出" onchange="updateInlineSt(' + i + ',\'expected_output\',this.value)"/>';
+            html += '</div>';
+            html += '<button class="p-1 text-slate-400 hover:text-red-500 flex-none mt-1" onclick="removeInlineSt(' + i + ')"><iconify-icon icon="lucide:x" style="pointer-events:none"></iconify-icon></button>';
+            html += '</div>';
+        });
+        list.innerHTML = html || '<p class="text-xs text-slate-400 text-center py-8 bg-slate-50 rounded-xl">暂无子任务，可通过上方 AI 生成或手动添加</p>';
+    }
+    function addSubtaskInline() { inlineSubtasks.push({ name:'新子任务', command:'待填写', expected_output:'待填写', knowledge_text:'' }); renderInlineSubtasks(); }
+    function removeInlineSt(i) { inlineSubtasks.splice(i,1); renderInlineSubtasks(); }
+    function updateInlineSt(i, field, val) { inlineSubtasks[i][field] = val; }
+
+    // ── AI 生成课程 ──
+    async function aiGenerateCourse() {
+        var prompt = document.getElementById('input-ai-prompt').value.trim();
+        if (!prompt) { document.getElementById('input-ai-prompt').focus(); return; }
+        var btn = event.target;
+        btn.disabled = true;
+        btn.innerHTML = '<iconify-icon icon="lucide:loader" class="animate-spin" style="pointer-events:none"></iconify-icon> AI 生成中...';
+        try {
+            var aiMessages = [
+                { role: 'system', content: '你是一个实训课程设计专家。根据教师的描述，生成课程名称、描述和3-7个子任务。每个子任务包含name、command（操作指令）、expected_output（预期产出）、knowledge_text（知识点讲解）。以纯JSON格式返回：{"name":"课程名","desc":"课程描述","subtasks":[{"name":"任务名","command":"操作指令","expected_output":"预期产出","knowledge_text":"知识点"}]}' },
+                { role: 'user', content: prompt }
+            ];
+            var data = await API.aiChat(aiMessages);
+            var reply = data.reply || '';
+            var jsonMatch = reply.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error('AI 返回格式异常');
+            var gen = JSON.parse(jsonMatch[0]);
+            document.getElementById('input-course-name').value = gen.name || '';
+            document.getElementById('input-course-desc').value = gen.desc || '';
+            inlineSubtasks = (gen.subtasks || []).map(function(s) {
+                return { name: s.name, command: s.command || '', expected_output: s.expected_output || '', knowledge_text: s.knowledge_text || '' };
+            });
+            renderInlineSubtasks();
+            var nameInput = document.getElementById('input-course-name');
+            nameInput.style.borderColor = '#8B5CF6'; nameInput.style.backgroundColor = '#F5F3FF';
+            setTimeout(function(){ nameInput.style.borderColor = ''; nameInput.style.backgroundColor = ''; }, 1500);
+        } catch (e) {
+            alert('AI 生成失败: ' + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<iconify-icon icon="lucide:sparkles" style="pointer-events:none"></iconify-icon> AI 生成实训大纲';
+        }
+    }
+
+    // ── 创建班级 ──
+    function showCreateClass() {
+        document.getElementById('input-class-name').value = '';
+        var yr = new Date().getFullYear();
+        document.getElementById('input-class-code').value = 'DS'+yr+'-'+String(Math.floor(Math.random()*90+10)).padStart(2,'0');
+        document.getElementById('modal-class').classList.remove('hidden');
+    }
+
+    async function createClass() {
+        var name = document.getElementById('input-class-name').value.trim();
+        if (!name) return;
+        try {
+            var result = await API.createClass(currentCourseId, name);
+            document.getElementById('input-class-code').value = result.class_code || '';
+            closeModal('modal-class');
+            courseClasses = await API.getClassesByCourse(currentCourseId);
+            renderClassList();
+            switchTab('classes');
+        } catch (e) { alert('创建班级失败: ' + e.message); }
+    }
+
+    // ── 子任务弹窗 ──
+    var currentSubtaskIdx = null;
+    function showAddSubtask() {
+        currentSubtaskIdx = null;
+        document.getElementById('modal-subtask-title').innerText = '添加子任务';
+        document.getElementById('input-subtask-name').value = '';
+        document.getElementById('input-subtask-cmd').value = '';
+        document.getElementById('input-subtask-output').value = '';
+        document.getElementById('btn-delete-subtask').style.display = 'none';
+        document.getElementById('modal-subtask').classList.remove('hidden');
+    }
+    function editSubtask(idx) {
+        var st = courseSubtasks[idx];
+        currentSubtaskIdx = idx;
+        document.getElementById('modal-subtask-title').innerText = '编辑子任务';
+        document.getElementById('input-subtask-name').value = st.name || '';
+        document.getElementById('input-subtask-cmd').value = st.command || '';
+        document.getElementById('input-subtask-output').value = st.expected_output || '';
+        document.getElementById('btn-delete-subtask').style.display = '';
+        document.getElementById('modal-subtask').classList.remove('hidden');
+    }
+    function saveSubtask() {
+        var name = document.getElementById('input-subtask-name').value.trim();
+        var cmd = document.getElementById('input-subtask-cmd').value.trim();
+        var output = document.getElementById('input-subtask-output').value.trim();
+        if (!name) return;
+        var st = { name:name, command:cmd, expected_output:output, knowledge_text:'' };
+        if (currentSubtaskIdx !== null) { courseSubtasks[currentSubtaskIdx] = st; }
+        else { courseSubtasks.push(st); }
+        closeModal('modal-subtask');
+        renderSubtasks();
+        saveSubtasksToBackend();
+    }
+    function deleteSubtask() {
+        courseSubtasks.splice(currentSubtaskIdx,1);
+        closeModal('modal-subtask');
+        renderSubtasks();
+        saveSubtasksToBackend();
+    }
+    function deleteSubtaskItem(idx) {
+        courseSubtasks.splice(idx,1);
+        renderSubtasks();
+        saveSubtasksToBackend();
+    }
+    async function saveSubtasksToBackend() {
+        try { await API.saveSubtasks(currentCourseId, courseSubtasks); }
+        catch(e) { console.error('保存子任务失败:', e); }
+    }
+
+    // ── AI 生成子任务 ──
+    function showAIGenerate() {
+        document.getElementById('input-ai-desc').value = '';
+        document.getElementById('ai-result').classList.add('hidden');
+        document.getElementById('modal-ai').classList.remove('hidden');
+    }
+    async function generateAI() {
+        var desc = document.getElementById('input-ai-desc').value.trim();
+        if (!desc) return;
+        var btn = event.target;
+        btn.disabled = true;
+        btn.innerHTML = '<iconify-icon icon="lucide:loader" class="animate-spin" style="pointer-events:none"></iconify-icon> 生成中...';
+        try {
+            var aiMessages = [
+                { role: 'system', content: '你是一个大数据实训助教。根据教师的描述，生成3-7个结构化的实训子任务建议。以纯JSON数组格式返回，每个元素含 name 字段：["环境准备与JDK配置", "SSH免密登录配置"]。只返回JSON数组，不要其他文字。' },
+                { role: 'user', content: desc }
+            ];
+            var data = await API.aiChat(aiMessages);
+            var reply = data.reply || '';
+            var jsonMatch = reply.match(/\[[\s\S]*\]/);
+            var suggestions;
+            if (jsonMatch) { suggestions = JSON.parse(jsonMatch[0]); }
+            else { suggestions = reply.split('\n').filter(function(l){ return l.trim(); }); }
+            var list = document.getElementById('ai-suggestions');
+            var html = '';
+            suggestions.forEach(function(s,i){
+                var name = typeof s === 'string' ? s : (s.name || s);
+                html += '<div class="flex items-center gap-2"><span class="w-5 h-5 bg-violet-100 text-violet-600 rounded text-xs flex items-center justify-center font-bold flex-none">'+(i+1)+'</span><span>'+name+'</span></div>';
+            });
+            list.innerHTML = html;
+            document.getElementById('ai-result').classList.remove('hidden');
+            window._aiSuggestions = suggestions;
+        } catch (e) {
+            alert('AI 生成失败: ' + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<iconify-icon icon="lucide:sparkles" style="pointer-events:none"></iconify-icon> 生成';
+        }
+    }
+    function applyAISuggestions() {
+        if (!window._aiSuggestions) return;
+        if (!confirm('将替换当前所有子任务，确定？')) return;
+        courseSubtasks = window._aiSuggestions.map(function(s){
+            var name = typeof s === 'string' ? s : (s.name || s);
+            return { name:name, command:'待填写', expected_output:'待填写', knowledge_text:'' };
+        });
+        closeModal('modal-ai');
+        renderSubtasks();
+        saveSubtasksToBackend();
+    }
+
+    // ── 通用 ──
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

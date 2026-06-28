@@ -1,0 +1,11 @@
+# DataTutor 后端依赖（由 A + C 共同维护）
+flask>=3.0
+flask-cors>=4.0
+flask-sqlalchemy>=3.1
+flask-socketio>=5.3
+pyjwt>=2.8
+werkzeug>=3.0
+python-dotenv>=1.0
+requests>=2.31
+# 以下是 C 补充的依赖
+paramiko>=3.4

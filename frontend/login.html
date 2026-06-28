@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>登录 - DataTutor 大数据实训智能副驾</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.js"></script>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .glass-effect { background: rgba(255,255,255,0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-20px) rotate(5deg); } }
+    @keyframes float2 { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(15px) rotate(-3deg); } }
+    @keyframes pulse-slow { 0%,100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+    @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    @keyframes slide-up { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .animate-float { animation: float 6s ease-in-out infinite; }
+    .animate-float2 { animation: float2 8s ease-in-out infinite; }
+    .animate-pulse-slow { animation: pulse-slow 3s ease-in-out infinite; }
+    .animate-slide-up { animation: slide-up 0.6s ease-out forwards; }
+
+    .input-focus-ring:focus { box-shadow: 0 0 0 3px rgba(79,70,229,0.15), 0 0 0 1px #4F46E5; }
+
+    .btn-login { background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #6366F1 100%); background-size: 200% 200%; animation: gradient-shift 3s ease infinite; }
+    .btn-login:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(79,70,229,0.35); }
+
+    .brand-bg { background: linear-gradient(135deg, #1E1B4B 0%, #312E81 30%, #3730A3 60%, #1E1B4B 100%); background-size: 300% 300%; animation: gradient-shift 8s ease infinite; }
+
+    .dot-grid { background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 24px 24px; }
+
+    .logo-glow { filter: drop-shadow(0 0 20px rgba(99,102,241,0.4)); }
+
+    /* 过场动画 */
+    .splash-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        background: #0F0B1F;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    .splash-overlay.active { opacity: 1; pointer-events: all; }
+
+    @keyframes splash-in { 0% { transform: scale(0.3); opacity: 0; filter: blur(20px); } 40% { transform: scale(1.08); opacity: 1; filter: blur(0); } 60% { transform: scale(0.96); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes splash-fade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bar-fill { from { width: 0%; } to { width: 100%; } }
+    @keyframes ring-rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes particle-float { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-120px) scale(0); opacity: 0; } }
+
+    .splash-logo { animation: splash-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .splash-sub { animation: splash-fade 0.6s 0.5s ease-out forwards; opacity: 0; }
+    .splash-bar { animation: splash-fade 0.5s 0.8s ease-out forwards; opacity: 0; }
+    .splash-tip { animation: splash-fade 0.5s 1.2s ease-out forwards; opacity: 0; }
+
+    .splash-ring { position: absolute; border: 1px solid rgba(99,102,241,0.3); border-radius: 50%; }
+    .splash-ring-1 { width: 180px; height: 180px; animation: ring-rotate 8s linear infinite; }
+    .splash-ring-2 { width: 280px; height: 280px; animation: ring-rotate 12s linear infinite reverse; }
+    .splash-ring-3 { width: 400px; height: 400px; animation: ring-rotate 18s linear infinite; }
+
+    .splash-particle {
+        position: absolute; width: 3px; height: 3px; background: #818CF8; border-radius: 50%;
+        animation: particle-float 2s ease-out forwards;
+    }
+
+    .progress-glow {
+        height: 3px; border-radius: 2px;
+        background: linear-gradient(90deg, #4F46E5, #7C3AED, #818CF8, #6366F1);
+        background-size: 300% 100%; animation: gradient-shift 2s ease infinite;
+    }
+
+    .role-tab { position: relative; cursor: pointer; transition: all 0.3s; }
+    .role-tab.active { color: #4F46E5; font-weight: 700; }
+    .role-tab.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: #4F46E5; border-radius: 2px; }
+    .role-tab:not(.active) { color: #94A3B8; }
+</style>
+</head>
+<body class="bg-[#0F0B1F] min-h-screen flex items-center justify-center p-4 overflow-hidden">
+
+<!-- 背景粒子 -->
+<div class="fixed inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute top-[15%] left-[10%] w-[30%] h-[30%] rounded-full bg-indigo-500/10 blur-[100px] animate-pulse-slow"></div>
+    <div class="absolute bottom-[20%] right-[5%] w-[35%] h-[35%] rounded-full bg-violet-500/8 blur-[120px] animate-pulse-slow" style="animation-delay: 1.5s;"></div>
+    <div class="absolute top-[40%] right-[30%] w-[20%] h-[20%] rounded-full bg-blue-400/6 blur-[80px] animate-pulse-slow" style="animation-delay: 0.8s;"></div>
+    <div class="dot-grid absolute inset-0"></div>
+</div>
+
+<!-- 登录卡片 -->
+<div class="max-w-5xl w-full glass-effect rounded-3xl shadow-2xl shadow-indigo-900/20 overflow-hidden flex flex-col md:flex-row border border-white/20 animate-slide-up" style="animation-delay: 0.1s;">
+
+    <!-- 左侧：品牌展示 -->
+    <div class="md:w-1/2 brand-bg p-12 text-white flex flex-col justify-between relative overflow-hidden">
+        <div class="dot-grid absolute inset-0 opacity-30"></div>
+        <!-- 浮动装饰 -->
+        <div class="absolute top-12 right-12 animate-float opacity-20">
+            <iconify-icon icon="lucide:database" style="font-size: 180px;"></iconify-icon>
+        </div>
+        <div class="absolute bottom-20 left-10 animate-float2 opacity-10" style="animation-delay: 2s;">
+            <iconify-icon icon="lucide:cpu" style="font-size: 100px;"></iconify-icon>
+        </div>
+
+        <div class="relative z-10">
+            <div class="flex items-center gap-3 mb-10 logo-glow">
+                <div class="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center backdrop-blur-sm border border-white/20">
+                    <iconify-icon class="text-white text-3xl" icon="lucide:terminal"></iconify-icon>
+                </div>
+                <span class="text-3xl font-extrabold tracking-tight">DataTutor</span>
+            </div>
+            <h1 class="text-4xl font-black mb-5 leading-tight">
+                大数据实训<br/>
+                <span class="bg-gradient-to-r from-indigo-300 to-violet-300 bg-clip-text text-transparent">智能副驾</span>
+            </h1>
+            <p class="text-indigo-200/80 text-lg leading-relaxed">不动手学不会。让 DataTutor 坐你旁边，<br/>每一个报错、每一次配置、每一步操作，<br/>都有我在你身后。</p>
+        </div>
+
+        <div class="relative z-10 mt-8">
+            <div class="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-sm">
+                <div class="flex -space-x-2">
+                    <img alt="avatar" class="w-9 h-9 rounded-full border-2 border-indigo-600" src="https://modao.cc/agent-py/media/generated_images/2026-06-26/da9b842326ac4ae3b62884ae4aa45c44.jpg"/>
+                    <img alt="avatar" class="w-9 h-9 rounded-full border-2 border-indigo-600" src="https://modao.cc/agent-py/media/generated_images/2026-06-26/a8854783ac184603b89311d2a4851970.jpg"/>
+                    <img alt="avatar" class="w-9 h-9 rounded-full border-2 border-indigo-600" src="https://modao.cc/agent-py/media/generated_images/2026-06-26/da9b842326ac4ae3b62884ae4aa45c44.jpg"/>
+                </div>
+                <div>
+                    <div class="text-sm font-semibold">2,000+ 学员</div>
+                    <div class="text-xs text-indigo-300">已通过实训考核</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：登录表单 -->
+    <div class="md:w-1/2 p-12 flex flex-col justify-center bg-white/60 backdrop-blur-sm">
+        <div class="mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex gap-6" id="role-tabs">
+                    <span class="role-tab active text-lg" data-role="student" onclick="switchRole('student')">学生登录</span>
+                    <span class="role-tab text-lg" data-role="teacher" onclick="switchRole('teacher')">教师登录</span>
+                </div>
+                <a class="text-sm text-indigo-600 hover:text-indigo-700 font-medium cursor-pointer" id="mode-toggle" onclick="toggleMode()">注册账号</a>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1" id="login-title">欢迎回来，同学</h2>
+            <p class="text-slate-500 text-sm" id="login-sub">请输入账号开启今日实训之旅</p>
+            <div class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm mt-3" id="error-msg"></div>
+        </div>
+
+        <form class="space-y-5" onsubmit="handleLogin(event)">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5" id="label-user">用户名 / 邮箱</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <iconify-icon icon="lucide:user"></iconify-icon>
+                    </span>
+                    <input class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl input-focus-ring transition-all text-sm" placeholder="admin / learner@example.com" required type="text" id="username"/>
+                </div>
+            </div>
+
+            <div id="teacher-fields" class="hidden space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">教师工号</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <iconify-icon icon="lucide:id-card"></iconify-icon>
+                        </span>
+                        <input class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl input-focus-ring transition-all text-sm" placeholder="T2024001" type="text" id="teacher-id"/>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-sm font-semibold text-slate-700">密码</label>
+                    <a class="text-xs text-indigo-600 hover:text-indigo-700 font-medium" href="#">忘记密码？</a>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <iconify-icon icon="lucide:lock"></iconify-icon>
+                    </span>
+                    <input class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl input-focus-ring transition-all text-sm" placeholder="••••••••" required type="password" id="password"/>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500" id="remember" type="checkbox"/>
+                <label class="text-sm text-slate-600" for="remember">记住登录状态</label>
+            </div>
+
+            <div class="space-y-5 hidden" id="register-fields">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">确认密码</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <iconify-icon icon="lucide:lock-keyhole"></iconify-icon>
+                        </span>
+                        <input class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl input-focus-ring transition-all text-sm" placeholder="再次输入密码" type="password" id="confirm-password"/>
+                    </div>
+                </div>
+            </div>
+
+            <button class="w-full btn-login text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 group relative overflow-hidden" type="submit" id="login-btn">
+                <span id="login-text">进入实训空间</span>
+                <iconify-icon class="group-hover:translate-x-1 transition-transform text-lg" icon="lucide:arrow-right" id="btn-icon"></iconify-icon>
+            </button>
+        </form>
+
+        <div class="mt-8 pt-6 border-t border-slate-200/60 flex justify-between items-center text-xs text-slate-400">
+            <span class="mono">DataTutor v1.0.0</span>
+            <div class="flex gap-4">
+                <a class="hover:text-slate-600 transition-colors" href="#">服务条款</a>
+                <a class="hover:text-slate-600 transition-colors" href="#">隐私政策</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 过场动画层 -->
+<div class="splash-overlay" id="splash">
+    <!-- 旋转环 -->
+    <div class="splash-ring splash-ring-1"></div>
+    <div class="splash-ring splash-ring-2"></div>
+    <div class="splash-ring splash-ring-3"></div>
+
+    <!-- 粒子容器 -->
+    <div id="splash-particles" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"></div>
+
+    <!-- Logo -->
+    <div class="relative z-10 flex flex-col items-center">
+        <div class="splash-logo flex items-center gap-4 mb-6">
+            <div class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/30">
+                <iconify-icon class="text-white text-4xl" icon="lucide:terminal"></iconify-icon>
+            </div>
+            <span class="text-5xl font-black text-white tracking-tight">DataTutor</span>
+        </div>
+
+        <p class="splash-sub text-indigo-300/80 text-lg mb-8">启动大数据实训引擎...</p>
+
+        <!-- 进度条 -->
+        <div class="splash-bar w-72">
+            <div class="flex justify-between text-xs text-slate-500 mb-2 mono">
+                <span>初始化中</span><span id="splash-pct">0%</span>
+            </div>
+            <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                <div class="progress-glow h-full rounded-full" id="splash-progress" style="width:0%;transition:width 0.3s ease;"></div>
+            </div>
+        </div>
+
+        <p class="splash-tip text-xs text-slate-600 mt-6 mono" id="splash-tip">加载知识库...</p>
+    </div>
+</div>
+
+<script src="static/js/api.js"></script>
+<script>
+    let currentRole = 'student';
+    let currentMode = 'login'; // 'login' | 'register'
+
+    function switchRole(role) {
+        currentRole = role;
+        document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`.role-tab[data-role="${role}"]`).classList.add('active');
+        updateUI();
+    }
+
+    function toggleMode() {
+        currentMode = currentMode === 'login' ? 'register' : 'login';
+        updateUI();
+        hideError();
+    }
+
+    function hideError() {
+        document.getElementById('error-msg').classList.add('hidden');
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('error-msg');
+        el.innerText = msg;
+        el.classList.remove('hidden');
+    }
+
+    function updateUI() {
+        const loginTitle = document.getElementById('login-title');
+        const loginSub = document.getElementById('login-sub');
+        const labelUser = document.getElementById('label-user');
+        const loginText = document.getElementById('login-text');
+        const modeToggle = document.getElementById('mode-toggle');
+        const teacherFields = document.getElementById('teacher-fields');
+        const regFields = document.getElementById('register-fields');
+        const rememberRow = document.querySelector('#remember').closest('.flex');
+
+        if (currentMode === 'register') {
+            loginTitle.innerText = currentRole === 'teacher' ? '教师注册' : '创建账号';
+            loginSub.innerText = '填写信息加入 DataTutor 实训平台';
+            loginText.innerText = '注册并登录';
+            modeToggle.innerText = '已有账号？登录';
+            labelUser.innerText = currentRole === 'teacher' ? '教师姓名' : '用户名';
+            regFields.classList.remove('hidden');
+            rememberRow.classList.add('hidden');
+            if (currentRole === 'teacher') {
+                teacherFields.classList.remove('hidden');
+            } else {
+                teacherFields.classList.add('hidden');
+            }
+        } else {
+            loginTitle.innerText = currentRole === 'teacher' ? '欢迎回来，老师' : '欢迎回来，同学';
+            loginSub.innerText = currentRole === 'teacher' ? '请输入工号登录，管理班级实训进度' : '请输入账号开启今日实训之旅';
+            loginText.innerText = '进入实训空间';
+            modeToggle.innerText = '注册账号';
+            labelUser.innerText = currentRole === 'teacher' ? '教师姓名' : '用户名 / 邮箱';
+            regFields.classList.add('hidden');
+            rememberRow.classList.remove('hidden');
+            if (currentRole === 'teacher') {
+                teacherFields.classList.remove('hidden');
+            } else {
+                teacherFields.classList.add('hidden');
+            }
+        }
+    }
+
+    // ========== 登录 / 注册 处理 ==========
+    function handleLogin(e) {
+        e.preventDefault();
+        const btn = document.getElementById('login-btn');
+        const text = document.getElementById('login-text');
+        const btnIcon = document.getElementById('btn-icon');
+        hideError();
+
+        const username = document.getElementById('username').value.trim();
+        const passwordInput = document.getElementById('password');
+        const password = passwordInput ? passwordInput.value : '';
+
+        if (!username || !password) {
+            showError('请填写完整信息');
+            return;
+        }
+
+        // ===== 注册模式 =====
+        if (currentMode === 'register') {
+            const confirmPw = document.getElementById('confirm-password').value;
+            if (password !== confirmPw) {
+                showError('两次输入的密码不一致');
+                return;
+            }
+            if (password.length < 6) {
+                showError('密码至少需要 6 位');
+                return;
+            }
+
+            btn.disabled = true;
+            text.innerText = '注册中...';
+            btnIcon.setAttribute('icon', 'lucide:loader-2');
+
+            API.register(username, password, username, currentRole).then(function(result) {
+                // 注册后自动登录
+                return API.login(username, password, currentRole);
+            }).then(function(loginResult) {
+                localStorage.setItem('datatutor_token', loginResult.token);
+                localStorage.setItem('datatutor_user', JSON.stringify(loginResult.user));
+                runSplash(loginResult.redirect || (currentRole === 'teacher' ? 'teacher.html' : 'hub.html'));
+            }).catch(function(err) {
+                showError(err.message || '注册失败，请稍后重试');
+                btn.disabled = false; text.innerText = '注册并登录';
+                btnIcon.setAttribute('icon', 'lucide:arrow-right');
+            });
+            return;
+        }
+
+        // ===== 登录模式 =====
+        btn.disabled = true;
+        text.innerText = '验证中...';
+        btnIcon.setAttribute('icon', 'lucide:loader-2');
+
+        API.login(username, password, currentRole).then(function(result) {
+            localStorage.setItem('datatutor_token', result.token);
+            localStorage.setItem('datatutor_user', JSON.stringify(result.user));
+            runSplash(result.redirect || (currentRole === 'teacher' ? 'teacher.html' : 'hub.html'));
+        }).catch(function(err) {
+            showError(err.message || '登录失败，请检查账号密码');
+            btn.disabled = false;
+            text.innerText = '进入实训空间';
+            btnIcon.setAttribute('icon', 'lucide:arrow-right');
+        });
+    }
+
+    function runSplash(targetUrl) {
+        const splash = document.getElementById('splash');
+        const progressBar = document.getElementById('splash-progress');
+        const pctEl = document.getElementById('splash-pct');
+        const tipEl = document.getElementById('splash-tip');
+        const particlesContainer = document.getElementById('splash-particles');
+
+        splash.classList.add('active');
+
+        for (let i = 0; i < 50; i++) {
+            setTimeout(() => {
+                const p = document.createElement('div');
+                p.className = 'splash-particle';
+                p.style.left = (20 + Math.random() * 60) + '%';
+                p.style.top = (60 + Math.random() * 30) + '%';
+                p.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+                p.style.animationDelay = (Math.random() * 0.3) + 's';
+                p.style.width = (2 + Math.random() * 3) + 'px';
+                p.style.height = p.style.width;
+                p.style.background = Math.random() > 0.5 ? '#818CF8' : '#A78BFA';
+                particlesContainer.appendChild(p);
+            }, i * 20);
+        }
+
+        const tips = [
+            '加载知识库...', '初始化 RAG 引擎...', '校准 LoRA 模型...',
+            '连接实训集群...', '检查终端环境...', '一切就绪，出发！'
+        ];
+        let progress = 0;
+        const totalDuration = 2200;
+        const steps = 20;
+        const stepDuration = totalDuration / steps;
+        const stepIncrement = 100 / steps;
+
+        const interval = setInterval(() => {
+            progress = Math.min(100, progress + stepIncrement);
+            progressBar.style.width = progress + '%';
+            pctEl.innerText = Math.round(progress) + '%';
+
+            const tipIdx = Math.min(tips.length - 1, Math.floor((progress / 100) * tips.length));
+            tipEl.innerText = tips[tipIdx];
+
+            if (progress >= 100) {
+                clearInterval(interval);
+                setTimeout(() => {
+                    window.location.href = targetUrl;
+                }, 300);
+            }
+        }, stepDuration);
+    }
+</script>
+</body>
+</html>
